@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMS Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Reset و Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            background-image: url('https://i.pinimg.com/1200x/dc/c1/02/dcc102eee0921dbc5c77780b649a47d8.jpg');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            overflow-x: hidden;
+        }
+
+        /* وضع الدارك */
+        body.dark-mode {
+            background-color: #121212;
+            color: #f7fafc;
+            background-image: none;
+        }
+
+        body.dark-mode .main-content {
+            background-color: rgba(18, 18, 18, 0.95);
+        }
+
+        body.dark-mode .sidebar {
+            background-color: rgba(26, 26, 46, 0.95);
+        }
+
+        body.dark-mode .stat-block,
+        body.dark-mode .widget-block,
+        body.dark-mode .chart-container {
+            background-color: #1e1e1e;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .widget-head {
+            background: linear-gradient(to right, #311b92, #4527a0);
+        }
+
+        body.dark-mode table.dataTable th {
+            color: #bb86fc;
+        }
+
+        body.dark-mode .form-control {
+            background-color: #2d2d2d;
+            color: #e2e8f0;
+            border-color: #444;
+        }
+
+        /* Layout */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* Sidebar - Mobile First */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: linear-gradient(to right, #4a148c, #6a5acd);
+            color: white;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (min-width: 768px) {
+            .sidebar {
+                width: 250px;
+                height: 100vh;
+                position: fixed;
+            }
+        }
+
+        .sidebar.expanded {
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        /* Logo */
+        .logo {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+        }
+
+        .logo h1 {
+            font-size: 1.3rem;
+            color: white;
+            white-space: nowrap;
+        }
+
+        .logo span {
+            color: #e1bee7;
+        }
+
+        /* Toggle Button */
+        .nav-toggle {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .icon-bar {
+            display: block;
+            width: 22px;
+            height: 2px;
+            background-color: white;
+            margin: 3px 0;
+            transition: 0.3s;
+            border-radius: 1px;
+        }
+
+        .sidebar.expanded .icon-bar:nth-child(1) {
+            transform: rotate(45deg) translate(5px, 5px);
+        }
+
+        .sidebar.expanded .icon-bar:nth-child(2) {
+            opacity: 0;
+        }
+
+        .sidebar.expanded .icon-bar:nth-child(3) {
+            transform: rotate(-45deg) translate(7px, -6px);
+        }
+
+        /* Navigation Menu */
+        .nav-menu {
+            list-style: none;
+            padding: 15px;
+            display: none;
+        }
+
+        .sidebar.expanded .nav-menu {
+            display: block;
+        }
+
+        @media (min-width: 768px) {
+            .nav-menu {
+                display: block;
+                padding: 20px 15px;
+            }
+        }
+
+        .nav-item {
+            margin-bottom: 5px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.15);
+            color: #e1bee7;
+        }
+
+        .nav-link i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Logout Link */
+        .logout-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .logout-link:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #ff6b6b;
+        }
+
+        .logout-link i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: auto;
+            display: none;
+        }
+
+        .sidebar.expanded .theme-toggle {
+            display: flex;
+        }
+
+        @media (min-width: 768px) {
+            .theme-toggle {
+                display: flex;
+            }
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+
+        body.dark-mode .toggle-switch::after {
+            transform: translateX(26px);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 80px 15px 20px;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            min-height: 100vh;
+        }
+
+        @media (min-width: 768px) {
+            .main-content {
+                padding: 20px;
+                margin-left: 250px;
+                margin-top: 0;
+            }
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        @media (min-width: 576px) {
+            .header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+
+        .page-title h2 {
+            font-size: 1.5rem;
+            color: #4a148c;
+        }
+
+        body.dark-mode .page-title h2 {
+            color: #bb86fc;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4a148c, #7c4dff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Stats Section */
+        .stats-section {
+            margin-bottom: 30px;
+        }
+
+        .row-fluid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        @media (min-width: 576px) {
+            .row-fluid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 992px) {
+            .row-fluid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .span4 {
+            width: 100%;
+        }
+
+        .stat-block {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #4a148c;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-block:nth-child(2) {
+            border-top-color: #7c4dff;
+        }
+
+        .stat-block:nth-child(3) {
+            border-top-color: #6a5acd;
+        }
+
+        .stat-block ul {
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-count {
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-count span {
+            display: block;
+        }
+
+        .stat-count span:first-child {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        body.dark-mode .stat-count span:first-child {
+            color: #a0aec0;
+        }
+
+        .stat-count span:last-child {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #4a148c;
+        }
+
+        body.dark-mode .stat-count span:last-child {
+            color: #bb86fc;
+        }
+
+        .stat-percent {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .label-green {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .label-red {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .chart-title {
+            text-align: center;
+            font-size: 1.2rem;
+            color: #4a148c;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        body.dark-mode .chart-title {
+            color: #bb86fc;
+        }
+
+        .jqplot-target {
+            width: 100%;
+            height: 300px;
+            position: relative;
+        }
+
+        /* Widget Blocks */
+        .widget-block {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+        }
+
+        .widget-head {
+            background: linear-gradient(to right, #4a148c, #7c4dff);
+            color: white;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        @media (min-width: 768px) {
+            .widget-head {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+
+        .widget-head h5 {
+            font-size: 1.1rem;
+        }
+
+        .filter-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        @media (min-width: 480px) {
+            .filter-form {
+                flex-direction: row;
+                align-items: center;
+            }
+        }
+
+        .filter-form select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            min-width: 150px;
+        }
+
+        body.dark-mode .filter-form select {
+            background: #2d2d2d;
+            color: #e2e8f0;
+            border-color: #444;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-primary {
+            background: #4a148c;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #6a5acd;
+        }
+
+        /* Widget Content */
+        .widget-content {
+            padding: 15px;
+            overflow-x: auto;
+        }
+
+        .dataTables_wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .dataTables_length,
+        .dataTables_filter {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        @media (min-width: 480px) {
+            .dataTables_length,
+            .dataTables_filter {
+                flex-direction: row;
+                align-items: center;
+            }
+        }
+
+        .dataTables_filter input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            width: 100%;
+        }
+
+        body.dark-mode .dataTables_filter input {
+            background: #2d2d2d;
+            color: #e2e8f0;
+            border-color: #444;
+        }
+
+        @media (min-width: 480px) {
+            .dataTables_filter input {
+                width: auto;
+            }
+        }
+
+        .dt-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .dt-button {
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            color: #333;
+            flex: 1;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        body.dark-mode .dt-button {
+            background: #2d2d2d;
+            color: #e2e8f0;
+            border-color: #444;
+        }
+
+        @media (min-width: 480px) {
+            .dt-button {
+                flex: none;
+            }
+        }
+
+        .dt-button:hover {
+            background: #e2e8f0;
+        }
+
+        body.dark-mode .dt-button:hover {
+            background: #444;
+        }
+
+        table.dataTable {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            min-width: 600px;
+        }
+
+        table.dataTable th {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+            background: #f8f9fa;
+            color: #4a148c;
+            font-weight: 600;
+        }
+
+        body.dark-mode table.dataTable th {
+            background: #2d2d2d;
+            color: #bb86fc;
+            border-bottom-color: #444;
+        }
+
+        table.dataTable td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode table.dataTable td {
+            border-bottom-color: #444;
+        }
+
+        table.dataTable tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        body.dark-mode table.dataTable tbody tr:hover {
+            background: #2d2d2d;
+        }
+
+        .dataTables_paginate {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .paginate_button {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            background: white;
+            color: #333;
+        }
+
+        body.dark-mode .paginate_button {
+            background: #2d2d2d;
+            color: #e2e8f0;
+            border-color: #444;
+        }
+
+        .paginate_button:hover:not(.disabled) {
+            background: #f8f9fa;
+        }
+
+        body.dark-mode .paginate_button:hover:not(.disabled) {
+            background: #444;
+        }
+
+        .paginate_button.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .dataTables_info {
+            color: #666;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        body.dark-mode .dataTables_info {
+            color: #a0aec0;
+        }
+
+        /* Page Content */
+        .page-content {
+            display: none;
+        }
+
+        .page-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Settings Form */
+        .form-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .form-container {
+                flex-direction: row;
+            }
+        }
+
+        .form-section {
+            flex: 1;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #4a148c;
+        }
+
+        body.dark-mode .control-label {
+            color: #bb86fc;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #4a148c;
+            box-shadow: 0 0 0 3px rgba(74, 20, 140, 0.1);
+        }
+
+        body.dark-mode .form-control:focus {
+            border-color: #bb86fc;
+            box-shadow: 0 0 0 3px rgba(187, 134, 252, 0.1);
+        }
+
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .btn-block {
+            width: 100%;
+            padding: 12px;
+        }
+
+        /* Mobile Overlay */
+        .mobile-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .sidebar.expanded ~ .mobile-overlay {
+            display: block;
+        }
+
+        @media (min-width: 768px) {
+            .mobile-overlay {
+                display: none !important;
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        body.dark-mode ::-webkit-scrollbar-track {
+            background: #2d2d2d;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Print Styles */
+        @media print {
+            .sidebar,
+            .nav-toggle,
+            .theme-toggle,
+            .btn,
+            .dt-buttons,
+            .dataTables_paginate {
+                display: none !important;
+            }
+            
+            .main-content {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            .widget-block {
+                box-shadow: none !important;
+                border: 1px solid #ddd !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>SMS <span>Dashboard</span></h1>
+                <button class="nav-toggle" type="button">
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                </button>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#dashboard" class="nav-link active" data-page="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#sms-numbers" class="nav-link" data-page="sms-numbers">
+                        <i class="fas fa-phone-alt"></i>
+                        <span>My SMS Numbers</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#cdr-stats" class="nav-link" data-page="cdr-stats">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>SMS CDR Stats</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#settings" class="nav-link" data-page="settings">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#help" class="nav-link" data-page="help">
+                        <i class="fas fa-question-circle"></i>
+                        <span>Help & Support</span>
+                    </a>
+                </li>
+                
+                <!-- Logout Link -->
+                <li class="nav-item">
+                    <a href="#logout" class="logout-link">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+            
+            <!-- Dark Mode Toggle -->
+            <div class="theme-toggle">
+                <span>Dark Mode</span>
+                <div class="toggle-switch"></div>
+            </div>
+        </aside>
+        
+        <!-- Mobile Overlay -->
+        <div class="mobile-overlay"></div>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="header">
+                <div class="page-title">
+                    <h2 id="current-page-title">Dashboard</h2>
+                </div>
+                
+                <div class="user-info">
+                    <div class="user-avatar">AD</div>
+                    <div>
+                        <h4>Admin User</h4>
+                        <p style="color: #666; font-size: 0.9rem;">System Administrator</p>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Dashboard Page -->
+            <section id="dashboard" class="page-content active">
+                <div class="stats-section">
+                    <div class="row-fluid">
+                        <div class="span4">
+                            <div class="stat-block">
+                                <ul>
+                                    <li class="stat-graph" id="weekly-visit">
+                                        <canvas width="29" height="25"></canvas>
+                                    </li>
+                                    <li class="stat-count">
+                                        <span>Today SMS</span>
+                                        <span id="today-sms">0</span>
+                                    </li>
+                                    <li class="stat-percent">
+                                        <span><i class="fas fa-arrow-up" style="color: #10b981;"></i></span>
+                                        <span class="label-green">+0%</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="span4">
+                            <div class="stat-block">
+                                <ul>
+                                    <li class="stat-graph" id="new-visits">
+                                        <canvas width="34" height="25"></canvas>
+                                    </li>
+                                    <li class="stat-count">
+                                        <span>Last 7 Day SMS</span>
+                                        <span id="week-sms">0</span>
+                                    </li>
+                                    <li class="stat-percent">
+                                        <span><i class="fas fa-arrow-down" style="color: #ef4444;"></i></span>
+                                        <span class="label-red">-0%</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="span4">
+                            <div class="stat-block">
+                                <ul>
+                                    <li class="stat-graph" id="unique-visits">
+                                        <canvas width="34" height="25"></canvas>
+                                    </li>
+                                    <li class="stat-count">
+                                        <span>Last 30 Day SMS</span>
+                                        <span id="month-sms">0</span>
+                                    </li>
+                                    <li class="stat-percent">
+                                        <span><i class="fas fa-arrow-up" style="color: #10b981;"></i></span>
+                                        <span class="label-green">+0%</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chart Section -->
+                <div class="chart-container">
+                    <div class="chart-title">SMS LAST 7 DAYS</div>
+                    <div id="chart1" class="jqplot-target">
+                        <div style="width: 100%; height: 300px; display: flex; align-items: center; justify-content: center; color: #666;">
+                            <div style="text-align: center;">
+                                <i class="fas fa-chart-line" style="font-size: 48px; margin-bottom: 15px;"></i>
+                                <p>Chart visualization would appear here</p>
+                                <p style="font-size: 0.9rem;">(Simulated chart area)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- My SMS Numbers Page -->
+            <section id="sms-numbers" class="page-content">
+                <div class="widget-block">
+                    <div class="widget-head">
+                        <h5>My SMS Numbers</h5>
+                        <form class="filter-form" method="post">
+                            <select name="frange" id="fdrange">
+                                <option value="">Select Range</option>
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="yearly">Yearly</option>
+                            </select>
+                            <button class="btn btn-danger" type="submit">Filter</button>
+                        </form>
+                    </div>
+                    <div class="widget-content">
+                        <div class="dataTables_wrapper">
+                            <div class="dataTables_length">
+                                <label>
+                                    Show
+                                    <select name="dt_length">
+                                        <option value="10">10</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                        <option value="-1">All</option>
+                                    </select>
+                                    records
+                                </label>
+                            </div>
+                            
+                            <div class="dataTables_filter">
+                                <label>
+                                    Search:
+                                    <input type="search" placeholder="Search...">
+                                </label>
+                            </div>
+                            
+                            <div class="dt-buttons">
+                                <button class="dt-button">Copy</button>
+                                <button class="dt-button">CSV</button>
+                                <button class="dt-button">Excel</button>
+                                <button class="dt-button">PDF</button>
+                                <button class="dt-button">Print</button>
+                            </div>
+                            
+                            <table class="dataTable">
+                                <thead>
+                                    <tr>
+                                        <th>Range</th>
+                                        <th>Prefix</th>
+                                        <th>Number</th>
+                                        <th>My Payterm</th>
+                                        <th>My Payout</th>
+                                        <th>Limits</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="6" class="dataTables_empty">No data available in table</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            
+                            <div class="dataTables_info">Showing 0 to 0 of 0 entries</div>
+                            
+                            <div class="dataTables_paginate">
+                                <button class="paginate_button first disabled">First</button>
+                                <button class="paginate_button previous disabled">Previous</button>
+                                <span></span>
+                                <button class="paginate_button next disabled">Next</button>
+                                <button class="paginate_button last disabled">Last</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- SMS CDR Stats Page -->
+            <section id="cdr-stats" class="page-content">
+                <div class="widget-block">
+                    <div class="widget-head">
+                        <h5>SMS CDR Stats</h5>
+                    </div>
+                    <div class="widget-content">
+                        <div class="dataTables_wrapper">
+                            <div class="dataTables_length">
+                                <label>
+                                    Show
+                                    <select name="dt_length">
+                                        <option value="10">10</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                        <option value="-1">All</option>
+                                    </select>
+                                    records
+                                </label>
+                            </div>
+                            
+                            <div class="dataTables_filter">
+                                <label>
+                                    Search:
+                                    <input type="search" placeholder="Search...">
+                                </label>
+                            </div>
+                            
+                            <div class="dt-buttons">
+                                <button class="dt-button">Copy</button>
+                                <button class="dt-button">CSV</button>
+                                <button class="dt-button">Excel</button>
+                                <button class="dt-button">PDF</button>
+                                <button class="dt-button">Print</button>
+                            </div>
+                            
+                            <table class="dataTable">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Range</th>
+                                        <th>Number</th>
+                                        <th>CLI</th>
+                                        <th>SMS</th>
+                                        <th>Currency</th>
+                                        <th>My Payout</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="7" class="dataTables_empty">No data available in table</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th>Total SMS<br><span>0</span></th>
+                                        <th colspan="3"></th>
+                                        <th></th>
+                                        <th>Currency<br>USD<br>EUR<br>GBP</th>
+                                        <th>My Payout<br><span>0</span><br><span>0</span><br><span>0</span></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                            
+                            <div class="dataTables_info">Showing 0 to 0 of 0 entries</div>
+                            
+                            <div class="dataTables_paginate">
+                                <button class="paginate_button first disabled">First</button>
+                                <button class="paginate_button previous disabled">Previous</button>
+                                <span></span>
+                                <button class="paginate_button next disabled">Next</button>
+                                <button class="paginate_button last disabled">Last</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Settings Page -->
+            <section id="settings" class="page-content">
+                <div class="form-container">
+                    <div class="form-section">
+                        <div class="widget-block">
+                            <div class="widget-head">
+                                <h5>Update Your Profile</h5>
+                            </div>
+                            <div class="widget-content">
+                                <form id="profile-form" method="post">
+                                    <div class="form-group">
+                                        <label class="control-label">Your Name</label>
+                                        <input type="text" class="form-control" name="name" placeholder="Your Name">
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="control-label">Your Email</label>
+                                        <input type="email" class="form-control" name="email" placeholder="Email Address">
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="control-label">Contact No.</label>
+                                        <input type="text" class="form-control" name="contact" placeholder="Contact Number">
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="control-label">Skype ID</label>
+                                        <input type="text" class="form-control" name="skype" placeholder="Skype ID">
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="control-label">Company Name</label>
+                                        <input type="text" class="form-control" name="company" placeholder="Company Name">
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="control-label">Address</label>
+                                        <textarea class="form-control" name="address" placeholder="Address" rows="4"></textarea>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="control-label">Country</label>
+                                        <select class="form-control" name="country" required>
+                                            <option value="">Select Country</option>
+                                            <option value="United States">United States</option>
+                                            <option value="United Kingdom">United Kingdom</option>
+                                            <option value="Canada">Canada</option>
+                                            <option value="Australia">Australia</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <button type="submit" class="btn btn-primary btn-block">Update Profile</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <div class="widget-block">
+                            <div class="widget-head">
+                                <h5>Update Your Password</h5>
+                            </div>
+                            <div class="widget-content">
+                                <form id="password-form" method="post">
+                                    <div class="form-group">
+                                        <label class="control-label">Current Password</label>
+                                        <input type="password" class="form-control" name="opassword" placeholder="Current Password" required>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="control-label">New Password</label>
+                                        <input type="password" class="form-control" name="npassword" placeholder="New Password" required>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="control-label">Confirm Password</label>
+                                        <input type="password" class="form-control" name="cpassword" placeholder="Confirm Password" required>
+                                    </div>
+                                    
+                                    <button type="submit" class="btn btn-primary btn-block">Update Password</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Help & Support Page -->
+            <section id="help" class="page-content">
+                <div class="widget-block">
+                    <div class="widget-head">
+                        <h5>Help & Support</h5>
+                    </div>
+                    <div class="widget-content">
+                        <div style="margin-top: 20px;">
+                            <h6>Support Resources</h6>
+                            <ul style="margin-top: 10px; padding-left: 20px;">
+                                <li>User Documentation</li>
+                                <li>FAQs</li>
+                                <li>Contact Support Team</li>
+                                <li>System Status</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize variables
+            const sidebar = document.querySelector('.sidebar');
+            const navToggle = document.querySelector('.nav-toggle');
+            const mobileOverlay = document.querySelector('.mobile-overlay');
+            const themeToggle = document.querySelector('.toggle-switch');
+            const body = document.body;
+            const navLinks = document.querySelectorAll('.nav-link');
+            const logoutLink = document.querySelector('.logout-link');
+            const pageContents = document.querySelectorAll('.page-content');
+            const pageTitle = document.getElementById('current-page-title');
+            
+            // Detect device type
+            const isMobile = window.innerWidth < 768;
+            
+            // Navigation system
+            function switchPage(pageId) {
+                // Hide all pages
+                pageContents.forEach(page => {
+                    page.classList.remove('active');
+                });
+                
+                // Show selected page
+                const targetPage = document.getElementById(pageId);
+                if (targetPage) {
+                    targetPage.classList.add('active');
+                }
+                
+                // Update active nav link
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('data-page') === pageId) {
+                        link.classList.add('active');
+                    }
+                });
+                
+                // Update page title
+                const pageName = pageId.replace('-', ' ').toUpperCase();
+                pageTitle.textContent = pageName;
+                
+                // Close mobile menu if open
+                if (isMobile && sidebar.classList.contains('expanded')) {
+                    sidebar.classList.remove('expanded');
+                    mobileOverlay.style.display = 'none';
+                }
+            }
+            
+            // Navigation event listeners
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const pageId = this.getAttribute('data-page');
+                    switchPage(pageId);
+                    window.location.hash = pageId;
+                });
+            });
+            
+            // Logout functionality
+            logoutLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                if (confirm('Are you sure you want to logout?')) {
+                    alert('Logging out... (This would redirect to login page in production)');
+                    // In production: window.location.href = '/logout';
+                }
+            });
+            
+            // Handle URL hash on load
+            if (window.location.hash) {
+                const pageId = window.location.hash.substring(1);
+                if (pageId !== 'logout') {
+                    switchPage(pageId);
+                }
+            }
+            
+            // Sidebar toggle for mobile
+            navToggle.addEventListener('click', function() {
+                if (isMobile) {
+                    sidebar.classList.toggle('expanded');
+                    mobileOverlay.style.display = sidebar.classList.contains('expanded') ? 'block' : 'none';
+                }
+            });
+            
+            // Close mobile menu when clicking overlay
+            mobileOverlay.addEventListener('click', function() {
+                sidebar.classList.remove('expanded');
+                mobileOverlay.style.display = 'none';
+            });
+            
+            // Dark mode toggle
+            themeToggle.addEventListener('click', function() {
+                body.classList.toggle('dark-mode');
+                localStorage.setItem('dark-mode', body.classList.contains('dark-mode'));
+            });
+            
+            // Load saved preferences
+            const darkMode = localStorage.getItem('dark-mode') === 'true';
+            if (darkMode) {
+                body.classList.add('dark-mode');
+            }
+            
+            // Form submissions
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    alert('Form submitted successfully! (Demo)');
+                });
+            });
+            
+            // Table buttons
+            const dtButtons = document.querySelectorAll('.dt-button');
+            dtButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    alert('Export feature would be enabled in production');
+                });
+            });
+            
+            // Pagination buttons
+            const paginateButtons = document.querySelectorAll('.paginate_button:not(.disabled)');
+            paginateButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    if (!this.classList.contains('disabled')) {
+                        alert('Pagination would work in production');
+                    }
+                });
+            });
+            
+            // Initialize stats
+            document.getElementById('today-sms').textContent = '0';
+            document.getElementById('week-sms').textContent = '0';
+            document.getElementById('month-sms').textContent = '0';
+            
+            // Prevent form submission on enter key in search inputs
+            const searchInputs = document.querySelectorAll('input[type="search"]');
+            searchInputs.forEach(input => {
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                    }
+                });
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                // Auto-close mobile menu when switching to desktop
+                if (window.innerWidth >= 768 && sidebar.classList.contains('expanded')) {
+                    sidebar.classList.remove('expanded');
+                    mobileOverlay.style.display = 'none';
+                }
+            });
+            
+            // Prevent zoom on double-tap for mobile
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', function(event) {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    event.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, false);
+            
+            // Add smooth scrolling for anchor links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    const href = this.getAttribute('href');
+                    if (href !== '#logout') {
+                        e.preventDefault();
+                        const target = document.querySelector(href);
+                        if (target) {
+                            target.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start'
+                            });
+                        }
+                    }
+                });
+            });
+            
+            // Fix for iOS Safari 100vh issue
+            function setAppHeight() {
+                const vh = window.innerHeight * 0.01;
+                document.documentElement.style.setProperty('--vh', `${vh}px`);
+            }
+            
+            setAppHeight();
+            window.addEventListener('resize', setAppHeight);
+            
+            // Prevent horizontal scrolling on mobile
+            document.addEventListener('touchmove', function(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+                    return;
+                }
+                if (Math.abs(e.touches[0].pageX - e.touches[0].screenX) > 10) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        });
+    </script>
+</body>
+</html>
